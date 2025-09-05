@@ -1,0 +1,147 @@
+create table TrackType (
+TrackTypeID INT NOT NULL AUTO_INCREMENT,
+TrackTypeName VARCHAR(10) NOT NULL,
+PRIMARY KEY (TrackTypeID)
+);
+
+create table Circuit (
+CircuitID INT NOT NULL AUTO_INCREMENT,
+CircuitName VARCHAR(255) NOT NULL,
+TrackTypeID INT NOT NULL,
+PRIMARY KEY (CircuitID),
+FOREIGN KEY (TrackTypeID) references TrackType(TrackTypeID)
+);
+
+create table Country (
+CountryID INT NOT NULL AUTO_INCREMENT,
+CountryName VARCHAR(40) NOT NULL,
+PRIMARY KEY (CountryID)
+);
+
+create table GrandPrix (
+GrandPrixID INT NOT NULL AUTO_INCREMENT,
+CircuitID INT NOT NULL,
+CountryID INT NOT NULL,
+Year INT NOT NULL,
+PRIMARY KEY (GrandPrixID),
+FOREIGN KEY (CircuitID) references Circuit(CircuitID),
+FOREIGN KEY (CountryID) references Country(CountryID)
+);
+
+create table Role (
+RoleID INT NOT NULL AUTO_INCREMENT,
+RoleName VARCHAR(20) NOT NULL,
+PRIMARY KEY (RoleID)
+);
+
+create table Driver (
+DriverID INT NOT NULL AUTO_INCREMENT,
+FirstName VARCHAR(30) NOT NULL,
+LastName VARCHAR(255) NOT NULL,
+CountryID INT NOT NULL,
+RookieYear INT NOT NULL,
+EndYear INT NULL,
+Limbo INT NULL,
+RoleID INT NULL,
+PRIMARY KEY (DriverID),
+FOREIGN KEY (CountryID) references Country(CountryID),
+FOREIGN KEY (RoleID) references Role(RoleID)
+);
+
+create table Team (
+TeamID INT NOT NULL,
+TeamName VARCHAR(255) NOT NULL,
+CountryID INT NOT NULL,
+Slot INT NOT NULL,
+StartYear INT NOT NULL,
+EndYear INT NULL,
+PRIMARY KEY (TeamID),
+FOREIGN KEY (CountryID) references Country(CountryID)
+);
+
+create table TeamPrincipal (
+TeamPrincipalID INT NOT NULL,
+FirstName VARCHAR(30) NOT NULL,
+LastName VARCHAR(255) NOT NULL,
+PRIMARY KEY (TeamPrincipalID)
+);
+
+create table Constructor(
+ConstructorID INT NOT NULL,
+TeamID INT NOT NULL,
+PRIMARY KEY (ConstructorID),
+FOREIGN KEY (TeamID) references Team(TeamID)
+);
+create table WorldDriversChampion (
+WorldDriversChampionID INT NOT NULL AUTO_INCREMENT,
+DriverID INT NOT NULL,
+Year INT NOT NULL,
+PRIMARY KEY (WorldDriversChampionID),
+FOREIGN KEY (DriverID) references Driver(DriverID)
+);
+
+create table Season (
+SeasonID INT NOT NULL AUTO_INCREMENT,
+Year INT NOT NULL,
+WorldDriversChampionID INT NOT NULL,
+ConstructorID INT NOT NULL,
+PRIMARY KEY (SeasonID),
+FOREIGN KEY (WorldDriversChampionID) references WorldDriversChampion(WorldDriversChampionID),
+FOREIGN KEY (ConstructorID) references Constructor(ConstructorID)
+);
+
+create table SeasonGrandPrix (
+SeasonID INT NOT NULL,
+GrandPrixID INT NOT NULL,
+PRIMARY KEY (SeasonID, GrandPrixID),
+FOREIGN KEY (SeasonID) references Season(SeasonID),
+FOREIGN KEY (GrandPrixID) references GrandPrix(GrandPrixID)
+);
+
+create table SeasonDriver (
+SeasonID INT NOT NULL,
+DriverID INT NOT NULL,
+PRIMARY KEY (SeasonID, DriverID),
+FOREIGN KEY (SeasonID) references Season(SeasonID),
+FOREIGN KEY (DriverID) references Driver(DriverID)
+);
+
+create table Podium (
+PodiumID INT NOT NULL AUTO_INCREMENT,
+FirstID INT NOT NULL,
+SecondID INT NOT NULL,
+ThirdID INT NOT NULL,
+PRIMARY KEY (PodiumID),
+FOREIGN KEY (FirstID) references Driver(DriverID),
+FOREIGN KEY (SecondID) references Driver(DriverID),
+FOREIGN KEY (ThirdID) references Driver(DriverID)
+);
+
+create table GrandPrixPodium (
+GrandPrixID INT NOT NULL,
+PodiumID INT NOT NULL,
+PRIMARY KEY (GrandPrixID, PodiumID),
+FOREIGN KEY (GrandPrixID) references GrandPrix(GrandPrixID),
+FOREIGN KEY (PodiumID) references Podium(PodiumID)
+);
+
+create table History (
+HistoryID INT NOT NULL AUTO_INCREMENT,
+DriverID INT NOT NULL,
+TeamID INT NOT NULL,
+FirstName VARCHAR(30) NOT NULL,
+LastName VARCHAR(255) NOT NULL,
+CountryID INT NOT NULL,
+RookieYear INT NOT NULL,
+EndYear INT NULL,
+PRIMARY KEY (HistoryID)
+);
+
+create table TeamConstructor (
+TeamID INT NOT NULL,
+TeamPrincipalID INT NOT NULL,
+Year INT NOT NULL,
+PointsEarned INT NOT NULL,
+FOREIGN KEY (TeamID) references Team(TeamID),
+FOREIGN KEY (TeamPrincipalID) references TeamPrincipal(TeamPrincipalID)
+);

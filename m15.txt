@@ -1,0 +1,192 @@
+#views
+
+#1 SennavProst
+
+/*
+Ayrton Senna, widely regarded as one of the best if not the best driver of all time.
+Alain Prost also one of the best drivers of all time.
+They were in constant competition against each other so from the years 1989-1992 who got more points?
+*/
+CREATE view SennavProst AS
+select concat(d.FirstName, d.LastName) AS Name,
+ d.RookieYear, d.EndYear, c.CountryName, wdc.Year
+from Driver as d
+JOIN
+WorldDriversChampion as wdc on d.DriverID = wdc.DriverID
+JOIN
+Country as c on d.CountryID = c.CountryID
+WHERE d.DriverID = 1 OR d.DriverID = 2;
+order by Year ASC;
+
+#2 MonacoWinners
+/*
+Monaco is a very historic street circuit, not the oldest that's Monza.
+ But it is part of the endurance racing triple crown who has won the Monaco GP
+  in the years that I have in the db?
+*/
+
+CREATE view MonacoWinners AS
+select concat(d.FirstName, ' ', d.LastName) AS Name,
+cir.CircuitName, tt.TrackTypeName, gp.Year
+from Podium as p
+JOIN
+Driver as d on p.FirstID = d.DriverID
+JOIN
+GrandPrixPodium as gpp on gpp.PodiumID = p.PodiumID
+JOIN
+GrandPrix as gp on gp.GrandPrixID = gpp.GrandPrixID
+JOIN
+Circuit as cir on cir.CircuitID = gp.CircuitID
+JOIN
+TrackType as tt on tt.TrackTypeID = cir.TrackTypeID
+WHERE cir.CircuitID = 3;
+
+#trigger
+/* initial trigger, did not work correctly
+
+
+DELIMITER $$
+CREATE TRIGGER RetireDriver
+    BEFORE DELETE ON Driver
+    FOR EACH ROW
+BEGIN
+    INSERT into History (HistoryID, DriverID, TeamID, FirstName, LastName, CountryID, RookieYear, EndYear)
+    values (NULL, OLD.DriverID, NULL, OLD.FirstName, OLD.LastName, OLD.CountryID, OLD.RookieYear, OLD.EndYear);
+END $$
+$$
+DELIMITER ;
+
+it hates the SeasonDriver and I need it to delete there for the foreign key check. Im probably going to need to
+have it check over there if the driver exists then delete from there too before doing the history table thingy.
+
+The select statement is my checky thing to see if it exists before continuing in the SeasonDriver table.
+
+DELIMITER $$
+
+CREATE TRIGGER RetireDriver
+    BEFORE DELETE ON Driver
+    FOR EACH ROW
+BEGIN
+Select driverID from SeasonDriver where DriverID = OLD.DriverID;
+DELETE from SeasonDriver where DriverID = OLD.DriverID;
+
+INSERT INTO History (HistoryID, DriverID, TeamID, FirstName, LastName, CountryID, RookieYear, EndYear)
+    VALUES (NULL, OLD.DriverID, NULL, OLD.FirstName, OLD.LastName, OLD.CountryID, OLD.RookieYear, OLD.EndYear);
+END $$
+$$
+DELIMITER;
+
+
+spoiler alert: select makes things bad bc it can't return from a trigger. Oops.
+
+
+
+Getting rid of the select this try, surely it will work now
+DELIMITER $$
+
+CREATE TRIGGER RetireDriver
+    BEFORE DELETE ON Driver
+    FOR EACH ROW
+
+BEGIN
+DELETE from SeasonDriver where DriverID = OLD.DriverID;
+
+INSERT INTO History (HistoryID, DriverID, TeamID, FirstName, LastName, CountryID, RookieYear, EndYear)
+    VALUES (NULL, OLD.DriverID, NULL, OLD.FirstName, OLD.LastName, OLD.CountryID, OLD.RookieYear, OLD.EndYear);
+END $$
+$$
+DELIMITER;
+
+
+IT WORKS!!!!!!!!
+*/
+
+
+#3
+#a1
+/* This provides a mass look into every track in the database,
+which can be helpful for just gandering through the different years tracks were used */
+
+select c.CountryName, tt.TrackTypeName, cir.CircuitName, gp.Year
+from TrackType as tt
+JOIN
+Circuit as cir on tt.TrackTypeID = cir.TrackTypeID
+JOIN
+GrandPrix as gp on gp.CircuitID = cir.CircuitID
+JOIN
+Country as c on gp.CountryID = c.CountryID;
+
+#a2
+/* I just chose Nigel Mansel as an example but, this brings together 4 tables to show all wins, circuit Name, and the track type
+to see what kind of tracks he drives best on */
+select concat(d.FirstName, ' ', d.LastName) AS Name,
+cir.CircuitName, tt.TrackTypeName, gp.Year
+from Podium as p
+JOIN
+Driver as d on p.FirstID = d.DriverID
+JOIN
+GrandPrixPodium as gpp on gpp.PodiumID = p.PodiumID
+JOIN
+GrandPrix as gp on gp.GrandPrixID = gpp.GrandPrixID
+JOIN
+Circuit as cir on cir.CircuitID = gp.CircuitID
+JOIN
+TrackType as tt on tt.TrackTypeID = cir.TrackTypeID
+WHERE p.FirstID = 3;
+
+
+#b1
+/* counts every placement on podium where the placement ids are = 2 which is a specific driver */
+select count(FirstID) AS 'First', count(SecondID) AS 'Second', count(ThirdID) AS 'Third'
+from Podium
+where FirstID = 2 OR SecondID = 2 OR ThirdID = 2;
+
+#b2
+/*this returns the oldest rookie year on the driver list and the name of the driver alongside it */
+select min(RookieYear), concat(FirstName, ' ', LastName) AS Name
+ from Driver;
+
+
+#c1
+/* Why not both and or? This allows for comparison on the amount of points sepcified teams earned */
+select tc.PointsEarned, t.TeamName, tc.Year
+from TeamConstructor as tc
+JOIN Team as t on t.TeamID = tc.TeamID
+where (tc.TeamID = 1 OR tc.TeamID = 11 OR tc.TeamID = 2) AND tc. Year = 1989;
+
+#d1
+/* "Whats that driver oh their name starts with an A its on the tip of my tongue" */
+select FirstName, LastName
+from Driver
+where FirstName like 'a%' OR LastName like 'a%';
+
+#e1
+/* newer teams to be overshadowed by the long running teams such as Ferrari or McLaren, this sheds light on the little guys? Ehich how are they doing?
+Not so well for Modena-Judd */
+select TeamName, StartYear, EndYear
+from Team
+order by TeamID desc
+limit 5;
+
+
+#f1
+/* Im going to be messing around with the History table with these. This just gives expanded look into the driver's last year */
+select h.DriverID, concat(h.FirstName, ' ', h.LastName) AS Name,
+h.EndYear, t.TeamName, concat(tp.FirstName, ' ', tp.LastName) as TPName, tc.PointsEarned, tc.Year
+from History as h
+left JOIN
+ Team as t on t.TeamID = h.TeamID
+ left JOIN
+ TeamConstructor as tc on tc.TeamID = h.TeamID AND h.EndYear = tc.Year
+left JOIN
+TeamPrincipal as tp on tp.TeamPrincipalID = tc.TeamPrincipalID;
+
+#f2
+/* silly query of who retired the same year someone else was a rookie */
+select h.DriverID, concat(h.FirstName, ' ', h.LastName) AS Name, h.EndYear,
+d.DriverID, concat(d.FirstName, ' ', d.LastName) AS Name, d.RookieYear
+from History as h
+join
+Driver as d on d.RookieYear = h.EndYear;
+
+
